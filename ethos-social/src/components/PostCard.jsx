@@ -141,22 +141,22 @@ export default function PostCard({
   const commBadge = getCommercialBadge();
 
   return (
-    <article className="bg-slate-900 border border-slate-800 hover:border-slate-700/80 rounded-2xl p-5 shadow-lg transition-all duration-200">
+    <article className="rounded-xl border border-slate-800 bg-slate-900 p-3 shadow-lg transition-all duration-200 hover:border-slate-700/80 sm:rounded-2xl sm:p-5">
       
       {/* Top Meta Header: Author & Integrity Badges */}
-      <div className="flex items-start justify-between gap-3 mb-3.5">
-        <div className="flex items-center gap-3">
+      <div className="mb-3.5 flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
           <img
             src={post.author.avatar}
             alt={post.author.name}
             className="w-10 h-10 rounded-full object-cover ring-2 ring-slate-800"
           />
-          <div>
-            <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="font-bold text-sm text-slate-100 hover:text-indigo-400 cursor-pointer transition-colors">
                 {post.author.name}
               </span>
-              <span className="text-xs text-slate-400">{post.author.handle}</span>
+              <span className="break-all text-[11px] text-slate-400 sm:text-xs">{post.author.handle}</span>
               
               {/* Human / Organization Trust Badge */}
               {post.author.humanVerification === 'verified_human' && (
@@ -179,7 +179,7 @@ export default function PostCard({
               )}
             </div>
 
-            <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
+            <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
               <span>{post.createdAt}</span>
               <span>•</span>
               <span className="flex items-center gap-1">
@@ -364,13 +364,13 @@ export default function PostCard({
       )}
 
       {/* Card Footer Actions & Explainability Triggers */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800/80 text-xs text-slate-400">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3 text-xs text-slate-400">
         
         {/* Left: Engagement buttons with vanity protection */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <button
             onClick={handleLike}
-            className={`flex items-center gap-1.5 py-1 px-2 rounded-lg transition-colors ${
+            className={`flex min-h-10 items-center gap-1.5 rounded-lg px-2 py-1 transition-colors ${
               isLiked ? 'text-rose-400 bg-rose-500/10' : 'hover:text-slate-200 hover:bg-slate-800'
             }`}
             title="Endorse this perspective"
@@ -385,7 +385,7 @@ export default function PostCard({
 
           <button
             onClick={() => setShowComments(!showComments)}
-            className="flex items-center gap-1.5 py-1 px-2 rounded-lg hover:text-slate-200 hover:bg-slate-800 transition-colors"
+            className="flex min-h-10 items-center gap-1.5 rounded-lg px-2 py-1 transition-colors hover:bg-slate-800 hover:text-slate-200"
           >
             <MessageSquare className="w-4 h-4" />
             <span className="font-mono">{comments.length}</span>
@@ -398,7 +398,7 @@ export default function PostCard({
                 navigator.clipboard.writeText(window.location.href);
               }
             }}
-            className="flex items-center gap-1.5 py-1 px-2 rounded-lg hover:text-slate-200 hover:bg-slate-800 transition-colors"
+            className="flex min-h-10 items-center gap-1.5 rounded-lg px-2 py-1 transition-colors hover:bg-slate-800 hover:text-slate-200"
             title="Copy share link with privacy parameters"
           >
             <Share2 className="w-4 h-4" />
@@ -407,10 +407,10 @@ export default function PostCard({
         </div>
 
         {/* Right: "Why am I seeing this?" & "Report / Question" */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => onOpenWhySeeing(post)}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/20 font-medium transition-colors"
+            className="flex min-h-10 items-center gap-1 rounded-lg border border-indigo-500/20 bg-indigo-500/10 px-2.5 py-1 font-medium text-indigo-300 transition-colors hover:bg-indigo-500/20"
             title="Inspect algorithmic decision factors"
           >
             <HelpCircle className="w-3.5 h-3.5" />
@@ -419,7 +419,7 @@ export default function PostCard({
 
           <button
             onClick={() => onOpenReport(post)}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 border border-slate-700 transition-colors"
+            className="flex min-h-10 items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-slate-400 transition-colors hover:bg-slate-700 hover:text-slate-200"
             title="Report, add community citation, or question claim"
           >
             <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
@@ -449,17 +449,17 @@ export default function PostCard({
             ))}
           </div>
 
-          <form onSubmit={handleAddComment} className="flex gap-2">
+          <form onSubmit={handleAddComment} className="flex flex-col gap-2 sm:flex-row">
             <input
               type="text"
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
               placeholder="Contribute constructive perspective or question..."
-              className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+              className="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-800 bg-slate-950 px-3 py-1.5 text-sm text-slate-200 placeholder-slate-500 focus:border-indigo-500 focus:outline-none sm:text-xs"
             />
             <button
               type="submit"
-              className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold transition-colors flex items-center gap-1"
+              className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-indigo-500 sm:min-h-9"
             >
               <Send className="w-3 h-3" />
               <span>Reply</span>

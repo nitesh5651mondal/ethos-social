@@ -50,7 +50,38 @@ import {
 export default function App() {
   // Navigation & Age Profile
   const [activeTab, setActiveTab] = useState('feed'); // 'feed' | 'stitch' | 'hubs' | 'admin' | 'transparency' | 'architecture'
+  const [navigationWipe, setNavigationWipe] = useState(null);
   const [ageMode, setAgeMode] = useState('adult'); // 'adult' | 'teen' | 'kid'
+
+  const handleFeatureNavigation = (nextTab, origin) => {
+    if (nextTab === activeTab) return;
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setActiveTab(nextTab);
+      return;
+    }
+
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const x = origin?.x ?? width / 2;
+    const y = origin?.y ?? height / 2;
+    const radius = Math.ceil(Math.hypot(Math.max(x, width - x), Math.max(y, height - y)) + 24);
+
+    setNavigationWipe({ tab: nextTab, x, y, radius, phase: 'seed' });
+    requestAnimationFrame(() => {
+      setNavigationWipe((wipe) => wipe ? { ...wipe, phase: 'cover' } : wipe);
+    });
+  };
+
+  const advanceNavigationWipe = (event) => {
+    if (event.propertyName !== 'transform' || !navigationWipe) return;
+    if (navigationWipe.phase === 'cover') {
+      setActiveTab(navigationWipe.tab);
+      setNavigationWipe({ ...navigationWipe, phase: 'reveal' });
+    } else if (navigationWipe.phase === 'reveal') {
+      setNavigationWipe(null);
+    }
+  };
 
   // Focus Mode & Feed Intentions
   const [activeFocusMode, setActiveFocusMode] = useState(null); // 'deep_learning' | 'flow_state' | 'serendipity_horizon' | 'creative_jam' | 'guardian_safe'
@@ -99,6 +130,7 @@ export default function App() {
   const [isPasskeyModalOpen, setIsPasskeyModalOpen] = useState(false);
   const [isDmModalOpen, setIsDmModalOpen] = useState(false);
   const [isPresetsModalOpen, setIsPresetsModalOpen] = useState(false);
+  const [isTourOpen, setIsTourOpen] = useState(false);
   const [liveConnected, setLiveConnected] = useState(false);
   const [liveToast, setLiveToast] = useState(null);
   const [guilds, setGuilds] = useState([]);
@@ -474,7 +506,7 @@ export default function App() {
       {/* Global Spider-Verse Webs & Hanging Spider Layer */}
       <svg
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 w-full h-full opacity-20 z-0"
+        className="pointer-events-none fixed inset-0 z-0 h-full w-full opacity-10 sm:opacity-20"
         viewBox="0 0 1440 900"
         preserveAspectRatio="none"
       >
@@ -500,7 +532,7 @@ export default function App() {
       {/* Top Header */}
       <Header
         activeTab={activeTab}
-        setActiveTab={setActiveTab}
+        setActiveTab={handleFeatureNavigation}
         ageMode={ageMode}
         setAgeMode={setAgeMode}
         setIsCreatePostOpen={setIsCreatePostOpen}
@@ -508,10 +540,83 @@ export default function App() {
         onOpenPasskeyModal={() => setIsPasskeyModalOpen(true)}
         onOpenDmModal={() => setIsDmModalOpen(true)}
         onOpenPresetsModal={() => setIsPresetsModalOpen(true)}
+        onOpenGuidedTour={() => setIsTourOpen(true)}
         liveConnected={liveConnected}
         currentUser={currentUser}
         unreadAppealsCount={appeals.filter(a => a.status === 'under_community_review').length}
       />
+
+      {navigationWipe && (
+        <svg
+          aria-hidden="true"
+          className="pointer-events-auto fixed z-[100] overflow-visible"
+          onTransitionEnd={advanceNavigationWipe}
+          width={navigationWipe.radius * 2}
+          height={navigationWipe.radius * 2}
+          viewBox={`0 0 ${navigationWipe.radius * 2} ${navigationWipe.radius * 2}`}
+          style={{
+            left: navigationWipe.x - navigationWipe.radius,
+            top: navigationWipe.y - navigationWipe.radius,
+            transform: navigationWipe.phase === 'cover' ? 'scale(1)' : 'scale(0.001)',
+            transformOrigin: 'center',
+            transition: navigationWipe.phase === 'seed'
+              ? 'none'
+              : 'transform 520ms cubic-bezier(0.72, 0, 0.24, 1)'
+          }}
+        >
+          <defs>
+            <radialGradient id="webShotGradient" cx="35%" cy="30%" r="75%">
+              <stop offset="0%" stopColor="#EF233C" />
+              <stop offset="48%" stopColor="#A41120" />
+              <stop offset="100%" stopColor="#3D0408" />
+            </radialGradient>
+          </defs>
+          <circle
+            cx={navigationWipe.radius}
+            cy={navigationWipe.radius}
+            r={navigationWipe.radius}
+            fill="url(#webShotGradient)"
+          />
+          <g
+            fill="none"
+            stroke="#FFF0DC"
+            strokeWidth="1.5"
+            strokeOpacity="0.72"
+            vectorEffect="non-scaling-stroke"
+          >
+            {Array.from({ length: 18 }, (_, index) => {
+              const angle = (Math.PI * 2 * index) / 18;
+              const cx = navigationWipe.radius;
+              const cy = navigationWipe.radius;
+              return (
+                <line
+                  key={`web-ray-${index}`}
+                  x1={cx}
+                  y1={cy}
+                  x2={cx + Math.cos(angle) * navigationWipe.radius}
+                  y2={cy + Math.sin(angle) * navigationWipe.radius}
+                />
+              );
+            })}
+            {Array.from({ length: 8 }, (_, ringIndex) => {
+              const ringRadius = navigationWipe.radius * ((ringIndex + 1) / 8);
+              const points = Array.from({ length: 18 }, (_, index) => {
+                const angle = (Math.PI * 2 * index) / 18;
+                const cx = navigationWipe.radius + Math.cos(angle) * ringRadius;
+                const cy = navigationWipe.radius + Math.sin(angle) * ringRadius;
+                return `${cx},${cy}`;
+              }).join(' ');
+              return <polygon key={`web-ring-${ringIndex}`} points={points} />;
+            })}
+          </g>
+          <circle
+            cx={navigationWipe.radius}
+            cy={navigationWipe.radius}
+            r="4"
+            fill="#FFF0DC"
+          />
+        </svg>
+      )}
 
       {liveToast && (
         <div className="fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-emerald-950/90 border border-emerald-400/40 text-emerald-200 text-xs font-bold shadow-xl">
@@ -526,12 +631,13 @@ export default function App() {
       />
 
       {/* Main Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <main className={`min-w-0 flex-1 max-w-7xl w-full mx-auto px-2.5 py-3 sm:px-6 sm:py-5 lg:px-8 lg:py-6 ${activeTab === 'feed' ? '' : 'feature-screen'}`}>
         
-        {/* Guided Tour Bar for Evaluators & Judges */}
+        {/* Guided Tour drawer (opened from the header brand block) */}
         <KeyJourneysTour
+          isOpen={isTourOpen}
+          onClose={() => setIsTourOpen(false)}
           onSelectJourney={handleSelectJourney}
-          currentTab={activeTab}
         />
 
         {/* Tab 1: Main Feed & Intentions (Swiss Bubble Poster Theme) */}
@@ -634,7 +740,7 @@ export default function App() {
 
       {/* Modals */}
       {activeTab === 'my_posts' && (
-        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pb-8">
+        <div className="feature-screen min-w-0 max-w-7xl w-full mx-auto px-2.5 pb-6 sm:px-6 sm:pb-8 lg:px-8">
           <MyPostsSection
             posts={posts}
             currentUser={currentUser}
@@ -727,13 +833,13 @@ export default function App() {
       />
 
       {/* Footer */}
-      <footer className="border-t border-slate-900 bg-slate-950 py-6 px-4 mt-12 text-center text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+      <footer className="border-t border-slate-900 bg-slate-950 py-5 px-3 mt-8 text-center text-[11px] text-slate-500 sm:mt-12 sm:px-4 sm:py-6 sm:text-xs">
+        <div className="max-w-7xl mx-auto flex flex-col items-center justify-between gap-3 lg:flex-row">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
             <span>Ethos Open Framework • User Sovereignty & Trust • Zero Surveillance</span>
           </div>
-          <div className="flex items-center gap-4 text-slate-400">
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-slate-400 sm:gap-4">
             <span>Client-Side Intent Vector Scoring</span>
             <span>•</span>
             <span>C2PA Metadata Standard</span>

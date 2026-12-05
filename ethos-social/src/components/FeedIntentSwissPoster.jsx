@@ -88,6 +88,19 @@ function BubbleCanvas({ colors, seed = 42, height = 160, label = 'ETHOS.' }) {
   const canvasRef = useRef(null);
   const pointerRef = useRef({ x: -999, y: -999 });
   const [popped, setPopped] = useState(0);
+  const [canvasWidth, setCanvasWidth] = useState(0);
+  const displayHeight = canvasWidth > 0 && canvasWidth < 520 ? 112 : height;
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const container = canvas?.parentElement;
+    if (!container || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      setCanvasWidth(Math.round(entry.contentRect.width));
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -96,14 +109,14 @@ function BubbleCanvas({ colors, seed = 42, height = 160, label = 'ETHOS.' }) {
     let animId;
 
     const dpr = window.devicePixelRatio || 1;
-    const w = canvas.clientWidth || 800;
-    const h = height;
+    const w = canvasWidth || canvas.clientWidth || 800;
+    const h = displayHeight;
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     ctx.scale(dpr, dpr);
 
     const rnd = mulberry32(seed);
-    const bubbles = Array.from({ length: 65 }, () => ({
+    const bubbles = Array.from({ length: w < 520 ? 32 : 65 }, () => ({
       x: rnd() * w,
       y: rnd() * h,
       r: 6 + Math.pow(rnd(), 2) * 28,
@@ -151,13 +164,13 @@ function BubbleCanvas({ colors, seed = 42, height = 160, label = 'ETHOS.' }) {
 
     animId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(animId);
-  }, [colors, seed, height, label]);
+  }, [colors, seed, displayHeight, canvasWidth, label]);
 
   return (
     <div className="relative overflow-hidden rounded-xl border-2 border-slate-900">
       <canvas
         ref={canvasRef}
-        style={{ width: '100%', height: `${height}px`, display: 'block', cursor: 'crosshair' }}
+        style={{ width: '100%', height: `${displayHeight}px`, display: 'block', cursor: 'crosshair' }}
         onMouseMove={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
           pointerRef.current = { x: e.clientX - rect.left, y: e.clientY - rect.top };
@@ -233,28 +246,28 @@ export default function FeedIntentSwissPoster({
 
   return (
     <div
-      className="rounded-3xl p-4 sm:p-6 transition-colors duration-300 shadow-2xl"
+      className="rounded-xl p-2.5 shadow-xl transition-colors duration-300 sm:rounded-3xl sm:p-4 sm:shadow-2xl lg:p-6"
       style={{ backgroundColor: palette.frame, color: palette.ink, '--poster-card': palette.cardBg, '--poster-bar': palette.barBg }}
     >
       <div
-        className="rounded-2xl border-2 border-slate-900 overflow-hidden shadow-xl"
+        className="overflow-hidden rounded-lg border-2 border-slate-900 shadow-xl sm:rounded-2xl"
         style={{ backgroundColor: palette.surface }}
       >
         {/* Top Swiss Poster Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b-2 border-slate-900 bg-[var(--poster-card)]">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-900 bg-[var(--poster-card)] px-3 py-2.5 sm:gap-3 sm:px-5 sm:py-3">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <span
-              className="w-3 h-3 rounded-full border border-slate-900"
+              className="h-3 w-3 shrink-0 rounded-full border border-slate-900"
               style={{ backgroundColor: palette.accent }}
             />
-            <span className="font-mono text-xs font-bold uppercase tracking-widest text-slate-900">
+            <span className="font-mono text-[10px] font-bold uppercase leading-tight tracking-[0.12em] text-slate-900 sm:text-xs sm:tracking-widest">
               ETHOS • SWISS POSTER EDITION • ISSUE 2026
             </span>
           </div>
 
           {/* Palette Switcher */}
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <span className="hidden font-mono text-[10px] uppercase tracking-wider text-slate-500 sm:inline">
               Poster Palette:
             </span>
             {Object.entries(PALETTES).map(([key, p]) => (
@@ -262,17 +275,23 @@ export default function FeedIntentSwissPoster({
                 key={key}
                 onClick={() => setPaletteKey(key)}
                 title={p.name}
-                className={`w-5 h-5 rounded-full border-2 transition-transform ${
-                  paletteKey === key ? 'border-slate-900 scale-110' : 'border-transparent opacity-70 hover:opacity-100'
-                }`}
-                style={{ backgroundColor: p.accent }}
-              />
+                aria-label={`Use ${p.name} poster palette`}
+                aria-pressed={paletteKey === key}
+                className="flex h-9 w-9 items-center justify-center rounded-full transition-transform hover:scale-105"
+              >
+                <span
+                  className={`h-5 w-5 rounded-full border-2 transition-transform sm:h-6 sm:w-6 ${
+                    paletteKey === key ? 'scale-110 border-slate-900' : 'border-transparent opacity-70 hover:opacity-100'
+                  }`}
+                  style={{ backgroundColor: p.accent }}
+                />
+              </button>
             ))}
           </div>
         </div>
 
         {/* Hero: Interactive Bubble-Filled Wordmark */}
-        <div className="p-5 sm:p-6 space-y-5 border-b-2 border-slate-900">
+        <div className="space-y-4 border-b-2 border-slate-900 p-3 sm:space-y-5 sm:p-5 lg:p-6">
           <BubbleCanvas colors={palette.colors} seed={108} height={150} label="ETHOS." />
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
@@ -280,7 +299,7 @@ export default function FeedIntentSwissPoster({
               <div className="font-mono text-[11px] uppercase tracking-widest" style={{ color: palette.accent }}>
                 Local-First Intent Vector Feed • Zero Behavioral Surveillance
               </div>
-              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 leading-tight">
+              <h1 className="text-2xl font-black leading-tight tracking-tight text-slate-900 sm:text-3xl">
                 {rankedPosts.length} Intent-Ranked Perspectives
               </h1>
             </div>
@@ -296,11 +315,11 @@ export default function FeedIntentSwissPoster({
         </div>
 
         {/* Section 1: Distraction Shield & Focus Modes */}
-        <div className="p-5 sm:p-6 border-b-2 border-slate-900 bg-[var(--poster-card)] space-y-4">
+        <div className="space-y-4 border-b-2 border-slate-900 bg-[var(--poster-card)] p-3 sm:p-5 lg:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4" style={{ color: palette.accent }} />
-              <h2 className="font-mono text-xs font-bold uppercase tracking-widest text-slate-900">
+              <h2 className="font-mono text-[10px] font-bold uppercase leading-snug tracking-wider text-slate-900 sm:text-xs sm:tracking-widest">
                 Cognitive Focus Modes & Distraction Shield
               </h2>
             </div>
@@ -308,7 +327,7 @@ export default function FeedIntentSwissPoster({
             <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={() => setHideVanityMetrics(!hideVanityMetrics)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border-2 border-slate-900 text-xs font-bold transition-colors ${
+                className={`flex min-h-11 items-center gap-1.5 rounded-full border-2 border-slate-900 px-3 py-1.5 text-[11px] font-bold transition-colors sm:text-xs ${
                   hideVanityMetrics ? 'text-white' : 'bg-[var(--poster-card)] text-slate-900 hover:bg-slate-100'
                 }`}
                 style={hideVanityMetrics ? { backgroundColor: palette.accent } : {}}
@@ -319,7 +338,7 @@ export default function FeedIntentSwissPoster({
 
               <button
                 onClick={() => setUseChapterPagination(!useChapterPagination)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border-2 border-slate-900 text-xs font-bold transition-colors ${
+                className={`flex min-h-11 items-center gap-1.5 rounded-full border-2 border-slate-900 px-3 py-1.5 text-[11px] font-bold transition-colors sm:text-xs ${
                   useChapterPagination ? 'text-white' : 'bg-[var(--poster-card)] text-slate-900 hover:bg-slate-100'
                 }`}
                 style={useChapterPagination ? { backgroundColor: palette.accent } : {}}
@@ -338,7 +357,7 @@ export default function FeedIntentSwissPoster({
                 <button
                   key={mode.id}
                   onClick={() => onApplyFocusMode(mode)}
-                  className={`px-3.5 py-1.5 rounded-full border-2 border-slate-900 text-xs font-bold transition-all ${
+                  className={`min-h-11 rounded-full border-2 border-slate-900 px-3 py-2 text-[11px] font-bold transition-all sm:px-3.5 sm:text-xs ${
                     isActive ? 'text-white shadow-md' : 'bg-[var(--poster-card)] text-slate-900 hover:bg-slate-100'
                   }`}
                   style={isActive ? { backgroundColor: palette.accent } : {}}
@@ -351,23 +370,23 @@ export default function FeedIntentSwissPoster({
           </div>
 
           {/* Search & AI Provenance Filter */}
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-1">
-            <div className="sm:col-span-6 relative">
+          <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2 sm:gap-3 lg:grid-cols-12">
+            <div className="relative sm:col-span-2 lg:col-span-6">
               <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search perspectives, authors, or #tags..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl border-2 border-slate-900 bg-[var(--poster-card)] text-xs text-slate-900 placeholder-slate-500 focus:outline-none"
+                className="min-h-11 w-full rounded-xl border-2 border-slate-900 bg-[var(--poster-card)] py-2 pl-9 pr-3 text-sm text-slate-900 placeholder-slate-500 focus:outline-none sm:text-xs"
               />
             </div>
 
-            <div className="sm:col-span-3">
+            <div className="sm:col-span-1 lg:col-span-3">
               <select
                 value={aiFilter}
                 onChange={(e) => setAiFilter(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border-2 border-slate-900 bg-[var(--poster-card)] text-xs font-bold text-slate-900 focus:outline-none"
+                className="min-h-11 w-full rounded-xl border-2 border-slate-900 bg-[var(--poster-card)] px-3 py-2 text-sm font-bold text-slate-900 focus:outline-none sm:text-xs"
               >
                 <option value="all">AI Filter: All Media</option>
                 <option value="human_only">Verified Human Only</option>
@@ -375,11 +394,11 @@ export default function FeedIntentSwissPoster({
               </select>
             </div>
 
-            <div className="sm:col-span-3">
+            <div className="sm:col-span-1 lg:col-span-3">
               <select
                 value={selectedCategoryFilter}
                 onChange={(e) => setSelectedCategoryFilter(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border-2 border-slate-900 bg-[var(--poster-card)] text-xs font-bold text-slate-900 focus:outline-none"
+                className="min-h-11 w-full rounded-xl border-2 border-slate-900 bg-[var(--poster-card)] px-3 py-2 text-sm font-bold text-slate-900 focus:outline-none sm:text-xs"
               >
                 <option value="all">All 7 Pillars</option>
                 {CATEGORIES.map((c) => (
@@ -391,11 +410,11 @@ export default function FeedIntentSwissPoster({
         </div>
 
         {/* Section 2: 7-Pillar Interest Vector Mixer & Serendipity Dial */}
-        <div className="p-5 sm:p-6 border-b-2 border-slate-900 space-y-4">
+        <div className="space-y-4 border-b-2 border-slate-900 p-3 sm:p-5 lg:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Sliders className="w-4 h-4" style={{ color: palette.accent }} />
-              <h2 className="font-mono text-xs font-bold uppercase tracking-widest text-slate-900">
+              <h2 className="font-mono text-[10px] font-bold uppercase leading-snug tracking-wider text-slate-900 sm:text-xs sm:tracking-widest">
                 7-Pillar Interest Vector Mixer
               </h2>
             </div>
@@ -480,16 +499,16 @@ export default function FeedIntentSwissPoster({
           className="py-2 px-4 border-b-2 border-slate-900 text-white font-mono text-[11px] font-bold uppercase tracking-widest flex items-center justify-between overflow-hidden"
           style={{ backgroundColor: palette.ink }}
         >
-          <span>INTENT-RANKED STREAM • DETERMINISTIC VECTOR MATH</span>
+          <span className="min-w-0 truncate">INTENT-RANKED STREAM • DETERMINISTIC VECTOR MATH</span>
           {useChapterPagination && (
-            <span>
+            <span className="shrink-0 text-[9px] sm:text-[11px]">
               CHAPTER {currentChapter} OF {totalChapters}
             </span>
           )}
         </div>
 
         {/* Section 3: Posts Stream */}
-        <div className="p-5 sm:p-6 space-y-4">
+        <div className="space-y-3 p-2.5 sm:space-y-4 sm:p-5 lg:p-6">
           {displayedPosts.length === 0 ? (
             <div className="p-10 text-center rounded-2xl border-2 border-dashed border-slate-900 bg-[var(--poster-card)] space-y-3">
               <Compass className="w-8 h-8 mx-auto" style={{ color: palette.accent }} />
@@ -525,7 +544,7 @@ export default function FeedIntentSwissPoster({
 
           {/* Chapter Pacing & Reflection Pause */}
           {useChapterPagination && (
-            <div className="p-5 rounded-2xl border-2 border-slate-900 bg-[var(--poster-card)] text-center space-y-3 mt-4">
+            <div className="mt-3 space-y-3 rounded-xl border-2 border-slate-900 bg-[var(--poster-card)] p-3 text-center sm:mt-4 sm:rounded-2xl sm:p-5">
               <BookOpen className="w-6 h-6 mx-auto" style={{ color: palette.accent }} />
               <h4 className="font-black text-sm text-slate-900">
                 Chapter {currentChapter} Complete • Take a Reflective Breath

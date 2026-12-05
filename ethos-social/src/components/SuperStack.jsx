@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import rajShamaniAudio from '../assets/audio/figuring-out-raj-shamani.m4a';
 import {
   Newspaper,
   Mic,
@@ -60,11 +61,11 @@ const INITIAL_EPISODES = [
   {
     id: 'ep-raj-1',
     title: 'Figuring Out with Raj Shamani: Building Sovereign Creators, Wealth & Mindset',
-    duration: '06:12',
+    duration: '2:30:40',
     access: 'free',
     published: 'Today',
     plays: 3420,
-    audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'
+    audioUrl: rajShamaniAudio
   },
   {
     id: 'ep-1',

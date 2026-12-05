@@ -187,7 +187,7 @@ export default function FeedControls({
               <span className="text-[11px] text-slate-500 font-mono">1-Click Cognitive Preset</span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
               {FOCUS_MODES.map((mode) => {
                 const Icon = iconMap[mode.icon] || Sparkles;
                 const isSelected = activeFocusMode === mode.id;

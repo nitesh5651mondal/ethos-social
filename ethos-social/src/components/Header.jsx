@@ -1,23 +1,42 @@
-﻿import React from 'react';
-import { 
-  Sparkles, 
-  Users, 
-  ShieldCheck, 
-  PlusCircle, 
-  SlidersHorizontal, 
-  Lock, 
-  Baby, 
-  User, 
-  GraduationCap, 
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Sparkles,
+  Users,
+  ShieldCheck,
+  PlusCircle,
+  Lock,
+  Baby,
+  User,
+  GraduationCap,
   Compass,
-  Radio,
   Film,
-  Server,
   Cpu,
   Settings,
   Newspaper,
-  MessageCircle
+  MessageCircle,
+  ChevronDown,
+  Menu,
+  X
 } from 'lucide-react';
+
+const TABS = [
+  { id: 'feed', label: 'Feed', icon: Compass, color: '#EF233C' },
+  { id: 'stitch', label: 'Stitch Studio', icon: Film, color: '#F5F6F8' },
+  { id: 'hubs', label: 'Hubs', icon: Users, color: '#EF233C' },
+  { id: 'super_stack', label: 'Unpluger', icon: Newspaper, color: '#F5F6F8' },
+  { id: 'transparency', label: 'Trust & Appeals', icon: ShieldCheck, color: '#EF233C' },
+  { id: 'architecture', label: 'Architecture', icon: Cpu, color: '#F5F6F8' }
+];
+const ACTIVE_NAV_ICON_COLOR = '#790B13';
+const INACTIVE_NAV_ICON_COLOR = '#E7B84B';
+
+function initialsOf(user) {
+  const source = user?.name || user?.handle || '';
+  const cleaned = source.replace(/^@/, '').trim();
+  if (!cleaned) return null;
+  const parts = cleaned.split(/[\s._-]+/).filter(Boolean);
+  return (parts[0]?.[0] || '') + (parts[1]?.[0] || '');
+}
 
 export default function Header({
   activeTab,
@@ -29,195 +48,291 @@ export default function Header({
   onOpenPasskeyModal,
   onOpenDmModal,
   onOpenPresetsModal,
+  onOpenGuidedTour,
+  journeyCount = 5,
   liveConnected = false,
   currentUser = null,
   unreadAppealsCount = 0
 }) {
+  // 'profile' | 'menu' | null
+  const [openPanel, setOpenPanel] = useState(null);
+  const profileRef = useRef(null);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (!openPanel) return;
+    const handlePointerDown = (event) => {
+      const inProfile = profileRef.current?.contains(event.target);
+      const inMenu = menuRef.current?.contains(event.target);
+      if (!inProfile && !inMenu) setOpenPanel(null);
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setOpenPanel(null);
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [openPanel]);
+
+  const goToTab = (tab, event) => {
+    if (tab === activeTab) {
+      setOpenPanel(null);
+      return;
+    }
+    const icon = event?.currentTarget?.querySelector('svg');
+    const bounds = (icon || event?.currentTarget)?.getBoundingClientRect();
+    const origin = bounds
+      ? { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 }
+      : undefined;
+    setActiveTab(tab, origin);
+    setOpenPanel(null);
+  };
+
+  const runAction = (action) => {
+    setOpenPanel(null);
+    action?.();
+  };
+
+  const initials = initialsOf(currentUser);
+  const ageLabel = ageMode === 'kid' ? 'Kid' : ageMode === 'teen' ? 'Teen' : 'Adult';
+
   return (
-    <header className="sticky top-0 z-40 bg-[#790B13] border-b border-[#FFF0DC]/25 text-[#FFF0DC]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-3 h-16">
-          
-          {/* Logo & Brand */}
-          <div 
-            onClick={() => setActiveTab('feed')}
-            className="flex items-center gap-2.5 cursor-pointer shrink-0"
+    <header
+      className="sticky top-0 z-40 border-b border-[#FFF0DC]/20 text-[#FFF0DC] shadow-[0_4px_18px_rgba(54,0,7,0.24)] backdrop-blur-xl"
+      style={{ background: 'linear-gradient(180deg, rgba(151,16,27,0.98) 0%, rgba(85,7,13,0.98) 100%)' }}
+    >
+      <div className="relative mx-auto flex min-h-16 max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+
+        {/* Brand */}
+        <button
+          type="button"
+          onClick={(event) => goToTab('feed', event)}
+          className="flex shrink-0 items-center gap-2.5 rounded-xl py-1 pr-2 transition-opacity hover:opacity-80"
+        >
+          <img
+            src="/ethos-logo.jpg"
+            alt="Ethos"
+            className="h-8 w-8 rounded-[10px] border border-white/20 object-cover shadow-sm"
+          />
+          <span className="text-[15px] font-semibold leading-none tracking-tight text-[#FFF0DC]">
+            Ethos
+          </span>
+        </button>
+
+        {/* Primary navigation */}
+        <nav aria-label="Primary navigation" className="hidden h-10 items-center gap-1 rounded-xl bg-[#3D0408]/45 p-1 ring-1 ring-inset ring-[#FFF0DC]/10 xl:flex">
+          {TABS.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={(event) => goToTab(tab.id, event)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`group relative flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-[13px] transition-all duration-150 ${
+                  isActive
+                    ? 'bg-[#FFF0DC] font-semibold text-[#790B13] shadow-[0_2px_10px_rgba(25,0,0,0.18)]'
+                    : 'font-medium text-[#FFF0DC]/65 hover:bg-[#FFF0DC]/[0.08] hover:text-[#FFF0DC]'
+                }`}
+              >
+                <Icon
+                  className="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:-translate-y-px"
+                  stroke={isActive ? ACTIVE_NAV_ICON_COLOR : INACTIVE_NAV_ICON_COLOR}
+                  strokeWidth={2.4}
+                  style={{ color: isActive ? ACTIVE_NAV_ICON_COLOR : INACTIVE_NAV_ICON_COLOR }}
+                />
+                <span>{tab.label}</span>
+                {tab.id === 'transparency' && unreadAppealsCount > 0 && (
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Right cluster: quiet actions + one identity block */}
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+
+          {/* Components that used to fill the bar now live behind the menu on small screens */}
+          <button
+            type="button"
+            onClick={() => setOpenPanel(openPanel === 'menu' ? null : 'menu')}
+            aria-expanded={openPanel === 'menu'}
+            aria-label="Open navigation menu"
+            className="relative rounded-lg p-2 text-[#FFF0DC]/70 transition-colors hover:bg-[#FFF0DC]/[0.08] hover:text-[#FFF0DC] xl:hidden"
           >
-            <img
-              src="/ethos-logo.jpg"
-              alt="Ethos Logo"
-              className="w-9 h-9 rounded-lg object-cover border border-[#FFF0DC]/20"
-            />
-            <div>
-              <span className="font-bold text-lg tracking-tight text-[#FFF0DC] leading-none block">
-                Ethos
+            {openPanel === 'menu' ? <X className="h-4.5 w-4.5" /> : <Menu className="h-4.5 w-4.5" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenGuidedTour}
+            title={`Guided tour — ${journeyCount} journeys`}
+            aria-haspopup="dialog"
+            className="relative rounded-lg p-2 text-[#FFF0DC]/70 transition-colors hover:bg-[#FFF0DC]/[0.08] hover:text-[#FFF0DC]"
+          >
+            <Sparkles className="h-4.5 w-4.5" />
+            <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-amber-300" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsCreatePostOpen(true)}
+            aria-label="Create a new post"
+            className="ml-1 flex h-9 items-center gap-1.5 rounded-lg bg-[#EF233C] px-3.5 text-[13px] font-semibold text-white shadow-[0_0_18px_rgba(239,35,60,0.2)] transition-colors hover:bg-[#ff4055] sm:px-4"
+          >
+            <PlusCircle className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">New Post</span>
+          </button>
+
+          {/* Identity block: avatar + My Posts + account actions */}
+          <div className="relative ml-1.5" ref={profileRef}>
+            <button
+              type="button"
+              onClick={() => setOpenPanel(openPanel === 'profile' ? null : 'profile')}
+              aria-expanded={openPanel === 'profile'}
+              aria-haspopup="menu"
+              title={currentUser ? `${currentUser.name || currentUser.handle} — profile & my posts` : 'Profile & sign in'}
+              className={`flex items-center gap-1.5 rounded-[12px] border p-0.5 pr-1.5 transition-colors ${
+                openPanel === 'profile'
+                ? 'border-[#EF233C]/35 bg-[#EF233C]/10'
+                  : 'border-transparent hover:border-white/15 hover:bg-white/[0.06]'
+              }`}
+            >
+              <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-[10px] bg-[#3D0408] text-[11px] font-bold uppercase tracking-wide text-[#FFF0DC] ring-1 ring-inset ring-[#FFF0DC]/30">
+                {initials ? initials : <User className="h-4 w-4" />}
               </span>
-              <p className="text-[11px] text-[#FFF0DC]/65 hidden xl:block whitespace-nowrap">
-                User-governed feed &amp; media studio
-              </p>
-            </div>
+              <ChevronDown
+                className={`h-3.5 w-3.5 text-[#FFF0DC]/50 transition-transform duration-200 ${
+                  openPanel === 'profile' ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {openPanel === 'profile' && (
+              <div
+                role="menu"
+                className="absolute right-0 top-[calc(100%+10px)] w-64 overflow-hidden rounded-2xl border border-[#FFF0DC]/20 bg-[#5A070C] p-1.5 shadow-[0_24px_60px_rgba(0,0,0,0.5)]"
+              >
+                <div className="flex items-center gap-2.5 px-2.5 pb-2.5 pt-2">
+                                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#3D0408] text-[12px] font-bold uppercase text-[#FFF0DC] ring-1 ring-inset ring-[#FFF0DC]/25">
+                    {initials ? initials : <User className="h-4 w-4" />}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-[13px] font-semibold">
+                      {currentUser?.name || currentUser?.handle || 'Guest'}
+                    </span>
+                    <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#FFF0DC]/50">
+                      {currentUser?.handle || 'Not signed in'}
+                      {liveConnected && (
+                        <span className="flex items-center gap-1 text-emerald-400/80">
+                          <span className="h-1 w-1 rounded-full bg-emerald-400" />
+                          live
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                </div>
+
+                <div className="my-1 h-px bg-[#FFF0DC]/10" />
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={(event) => goToTab('my_posts', event)}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] text-[#FFF0DC]/80 transition-colors hover:bg-[#FFF0DC]/[0.07] hover:text-[#FFF0DC]"
+                >
+                  <User className="h-4 w-4 text-[#FFF0DC]/45" />
+                  My Posts
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => runAction(onOpenGuardianModal)}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] text-[#FFF0DC]/80 transition-colors hover:bg-[#FFF0DC]/[0.07] hover:text-[#FFF0DC]"
+                >
+                  {ageMode === 'kid' ? (
+                    <Baby className="h-4 w-4 text-rose-400/80" />
+                  ) : ageMode === 'teen' ? (
+                    <GraduationCap className="h-4 w-4 text-amber-300/80" />
+                  ) : (
+                    <Settings className="h-4 w-4 text-[#FFF0DC]/45" />
+                  )}
+                  <span className="flex-1">Family &amp; Safety</span>
+                  <span className="text-[11px] text-[#FFF0DC]/40">{ageLabel}</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => runAction(onOpenPasskeyModal)}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] text-[#FFF0DC]/80 transition-colors hover:bg-[#FFF0DC]/[0.07] hover:text-[#FFF0DC]"
+                >
+                  <Lock className="h-4 w-4 text-[#FFF0DC]/45" />
+                  <span className="flex-1">Passkey &amp; Pre-Upload</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => runAction(onOpenPresetsModal)}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] text-[#FFF0DC]/80 transition-colors hover:bg-[#FFF0DC]/[0.07] hover:text-[#FFF0DC]"
+                >
+                  <Sparkles className="h-4 w-4 text-[#FFF0DC]/45" />
+                  Feed Presets
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => runAction(onOpenDmModal)}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] text-[#FFF0DC]/80 transition-colors hover:bg-[#FFF0DC]/[0.07] hover:text-[#FFF0DC]"
+                >
+                  <MessageCircle className="h-4 w-4 text-[#FFF0DC]/45" />
+                  Direct Messages
+                </button>
+              </div>
+            )}
           </div>
-
-          {/* Center Navigation Tabs */}
-          <nav className="flex items-center gap-0.5 bg-[#221F22] p-1 rounded-xl border border-[#FFF0DC]/10 shrink-0">
-            <button
-              onClick={() => setActiveTab('feed')}
-              className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium transition-all shrink-0 whitespace-nowrap ${
-                activeTab === 'feed'
-                  ? 'bg-[#FFF0DC] text-[#790B13] shadow-md font-bold'
-                  : 'text-[#FFF0DC]/75 hover:text-[#FFF0DC] hover:bg-[#FFF0DC]/10'
-              }`}
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>Feed & Intent</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('stitch')}
-              className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium transition-all shrink-0 whitespace-nowrap ${
-                activeTab === 'stitch'
-                  ? 'bg-[#FFF0DC] text-[#181618] font-semibold'
-                  : 'text-[#FFF0DC]/75 hover:text-[#FFF0DC] hover:bg-[#FFF0DC]/10'
-              }`}
-            >
-              <Film className="w-3.5 h-3.5" />
-              <span>Stitch Studio</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('hubs')}
-              className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium transition-all shrink-0 whitespace-nowrap ${
-                activeTab === 'hubs'
-                  ? 'bg-[#FFF0DC] text-[#790B13] shadow-md font-bold'
-                  : 'text-[#FFF0DC]/75 hover:text-[#FFF0DC] hover:bg-[#FFF0DC]/10'
-              }`}
-            >
-              <Users className="w-3.5 h-3.5" />
-              <span>Hubs</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('my_posts')}
-              className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium transition-all shrink-0 whitespace-nowrap ${
-                activeTab === 'my_posts'
-                  ? 'bg-[#FFF0DC] text-[#181618] font-semibold'
-                  : 'text-[#FFF0DC]/75 hover:text-[#FFF0DC] hover:bg-[#FFF0DC]/10'
-              }`}
-            >
-              <User className="w-3.5 h-3.5" />
-              <span>My Posts</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('super_stack')}
-              className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium transition-all shrink-0 whitespace-nowrap ${
-                activeTab === 'super_stack'
-                  ? 'bg-[#FFF0DC] text-[#181618] font-semibold'
-                  : 'text-[#FFF0DC]/75 hover:text-[#FFF0DC] hover:bg-[#FFF0DC]/10'
-              }`}
-            >
-              <Newspaper className="w-3.5 h-3.5" />
-              <span>Unpluger</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('transparency')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all relative shrink-0 ${
-                activeTab === 'transparency'
-                  ? 'bg-[#FFF0DC] text-[#790B13] shadow-md font-bold'
-                  : 'text-[#FFF0DC]/75 hover:text-[#FFF0DC] hover:bg-[#FFF0DC]/10'
-              }`}
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Trust & Appeals</span>
-              {unreadAppealsCount > 0 && (
-                <span className="w-2 h-2 rounded-full bg-amber-400 absolute -top-0.5 -right-0.5" />
-              )}
-            </button>
-
-            <button
-              onClick={() => setActiveTab('architecture')}
-              className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium transition-all shrink-0 whitespace-nowrap ${
-                activeTab === 'architecture'
-                  ? 'bg-cyan-600 text-white shadow-md shadow-cyan-600/30 font-semibold'
-                  : 'text-[#FFF0DC]/75 hover:text-[#FFF0DC] hover:bg-[#FFF0DC]/10'
-              }`}
-            >
-              <Cpu className="w-3.5 h-3.5 text-cyan-300" />
-              <span className="hidden xl:inline">Architecture & APIs</span>
-              <span className="xl:hidden">APIs</span>
-            </button>
-          </nav>
-
-          {/* Right Controls: Guardian & Profile */}
-          <div className="flex items-center gap-2">
-            
-            {/* Guardian Console Quick Trigger */}
-            <button
-              onClick={onOpenGuardianModal}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-all ${
-                ageMode === 'kid'
-                  ? 'bg-rose-500/20 border-rose-500/40 text-rose-300 font-bold'
-                  : ageMode === 'teen'
-                  ? 'bg-amber-500/20 border-amber-500/40 text-amber-300 font-bold'
-                  : 'bg-slate-950 border-slate-800 text-slate-300 hover:text-white hover:border-slate-700'
-              }`}
-              title="Open Family & Child Safety Guardian Console"
-            >
-              {ageMode === 'kid' ? (
-                <Baby className="w-3.5 h-3.5 text-rose-400" />
-              ) : ageMode === 'teen' ? (
-                <GraduationCap className="w-3.5 h-3.5 text-amber-400" />
-              ) : (
-                <User className="w-3.5 h-3.5 text-indigo-400" />
-              )}
-              <span className="capitalize">{ageMode}</span>
-              <Settings className="w-3 h-3 text-[#FFF0DC]/75 ml-0.5" />
-            </button>
-
-            {/* DM Trigger */}
-            <button
-              onClick={onOpenDmModal}
-              title="Direct Messages"
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#221F22] border border-[#FFF0DC]/20 text-[#FFF0DC] hover:bg-[#FFF0DC]/10 text-xs font-medium transition-all"
-            >
-              <MessageCircle className="w-3.5 h-3.5 text-emerald-400" />
-              <span className="hidden md:inline">DM</span>
-            </button>
-
-            {/* Passkey & Pre-Upload Check Trigger */}
-            <button
-              onClick={onOpenPasskeyModal}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#56070d] border border-[#FFF0DC]/25 text-xs font-medium text-[#FFF0DC] hover:bg-[#FFF0DC]/10 transition-all"
-              title="Passkey Login & Pre-Upload Media Check"
-            >
-              <Lock className="w-3.5 h-3.5 text-emerald-300" />
-              <span className="hidden md:inline">{currentUser ? currentUser.handle : 'Passkey'}</span>
-            </button>
-
-            {/* Shareable Feed Presets */}
-            <button
-              onClick={onOpenPresetsModal}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#56070d] border border-[#FFF0DC]/25 text-xs font-medium text-[#FFF0DC] hover:bg-[#FFF0DC]/10 transition-all"
-              title="Shareable Feed Settings"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              <span className="hidden lg:inline">Presets</span>
-            </button>
-
-            {/* Create Post Button */}
-            <button
-              onClick={() => setIsCreatePostOpen(true)}
-              className="flex items-center gap-1.5 bg-[#FFF0DC] hover:bg-[#FFF0DC]/90 text-[#181618] px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
-            >
-              <PlusCircle className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">New Post</span>
-            </button>
-
-          </div>
-
         </div>
       </div>
+
+      {/* Compact menu for narrow viewports */}
+      {openPanel === 'menu' && (
+        <div ref={menuRef} className="border-t border-[#FFF0DC]/15 bg-[#6B0A11] px-4 pb-3 pt-2 xl:hidden">
+          <div className="grid grid-cols-2 gap-1">
+            {[...TABS, { id: 'my_posts', label: 'My Posts', icon: User }].map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={(event) => goToTab(tab.id, event)}
+                  className={`flex min-h-11 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-[13px] transition-colors ${
+                    isActive
+                    ? 'bg-[#FFF0DC] font-semibold text-[#790B13] ring-1 ring-inset ring-[#FFF0DC]'
+                      : 'text-[#FFF0DC]/65 hover:bg-[#FFF0DC]/[0.06] hover:text-[#FFF0DC]'
+                  }`}
+                >
+                  <Icon
+                    className="h-4 w-4"
+                    stroke={isActive ? ACTIVE_NAV_ICON_COLOR : INACTIVE_NAV_ICON_COLOR}
+                    strokeWidth={2.4}
+                    style={{ color: isActive ? ACTIVE_NAV_ICON_COLOR : INACTIVE_NAV_ICON_COLOR }}
+                  />
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </header>
   );
 }

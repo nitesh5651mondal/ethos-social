@@ -36,7 +36,7 @@ export default function MyPostsSection({
 
   return (
     <div className="space-y-6 text-[#FFF0DC]">
-      <div className="bg-[#56070d] border border-[#FFF0DC]/25 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#FFF0DC]/25 bg-[#56070d] p-3 sm:flex-row sm:items-center sm:gap-4 sm:rounded-2xl sm:p-5">
         <div className="flex items-center gap-3">
           <div className="p-2.5 rounded-xl bg-[#790B13] border border-[#FFF0DC]/30">
             <FolderHeart className="w-6 h-6 text-amber-300" />
@@ -50,7 +50,7 @@ export default function MyPostsSection({
         </div>
         <button
           onClick={onOpenCreatePost}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FFF0DC] text-[#790B13] font-bold text-xs shadow-md"
+          className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#FFF0DC] px-4 py-2 text-xs font-bold text-[#790B13] shadow-md sm:min-h-10"
         >
           <PlusCircle className="w-4 h-4" />
           New Post
@@ -70,7 +70,7 @@ export default function MyPostsSection({
             <button
               key={tab.id}
               onClick={() => setFilterType(tab.id)}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
+              className={`flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
                 filterType === tab.id
                   ? 'bg-[#FFF0DC] text-[#790B13]'
                   : 'bg-[#56070d] text-[#FFF0DC]/80 border border-[#FFF0DC]/20 hover:bg-[#FFF0DC]/10'
