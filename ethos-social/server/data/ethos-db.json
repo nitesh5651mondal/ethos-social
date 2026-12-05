@@ -1,0 +1,330 @@
+{
+  "users": [
+    {
+      "id": "usr_elena",
+      "handle": "@elena_vance",
+      "name": "Elena Vance",
+      "passkeyRegistered": true,
+      "credentialId": "cred_elena_yubikey_01",
+      "verifiedHuman": true,
+      "ageMode": "adult",
+      "juryReputation": 96,
+      "juryVotesCount": 42,
+      "juryAccuracy": 95.2
+    },
+    {
+      "id": "usr_9d986411",
+      "handle": "@asdfghjkl",
+      "name": "Elena Vance",
+      "passkeyRegistered": true,
+      "credentialId": "cred_c75f533869e576f5",
+      "verifiedHuman": true,
+      "ageMode": "adult",
+      "juryReputation": 85,
+      "juryVotesCount": 0,
+      "juryAccuracy": 100
+    },
+    {
+      "id": "usr_d9060760",
+      "handle": "@elena_vancencgn",
+      "name": "Elena Vancebfnfn",
+      "passkeyRegistered": true,
+      "credentialId": "cred_453063dd2b1877e2",
+      "verifiedHuman": true,
+      "ageMode": "adult",
+      "juryReputation": 85,
+      "juryVotesCount": 0,
+      "juryAccuracy": 100
+    }
+  ],
+  "posts": [
+    {
+      "id": "post-1796407266818",
+      "title": "SDFGFDS",
+      "content": "FGDF",
+      "author": {
+        "name": "You (Citizen Creator)",
+        "handle": "@you",
+        "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
+        "reputation": "Citizen Member · High Trust",
+        "humanVerification": "verified_human",
+        "trustScore": 98
+      },
+      "category": "art",
+      "secondaryCategory": "technology",
+      "interests": {
+        "learning": 15,
+        "technology": 15,
+        "art": 70,
+        "sports": 5,
+        "entertainment": 10,
+        "personal": 10,
+        "social_causes": 10
+      },
+      "tags": [
+        "open-source",
+        "technologyFHTHHHF"
+      ],
+      "createdAt": "Just now",
+      "likes": 1,
+      "shares": 0,
+      "commentsCount": 0,
+      "aiProvenance": {
+        "type": "human",
+        "label": "Verified Human Authored",
+        "badgeColor": "emerald",
+        "modelUsed": "None",
+        "disclosure": "Direct human authoring with local cryptographic signature.",
+        "c2paStatus": "Signed (C2PA v2.1 Local Manifest)"
+      },
+      "commercialTransparency": {
+        "type": "organic",
+        "label": "Organic Post",
+        "badgeColor": "emerald",
+        "disclosure": "Zero commercial sponsorships detected or declared."
+      },
+      "credibilityNote": {
+        "hasNote": false,
+        "status": "none"
+      },
+      "popularityAudit": {
+        "organicReachPct": 100,
+        "botActivityFiltered": "0% automated bots",
+        "organicInteractions": 1
+      },
+      "ageRating": "teen_plus",
+      "readingTimeMinutes": 1,
+      "distractionLevel": "low",
+      "coCreationTarget": null,
+      "isUserCreated": true
+    }
+  ],
+  "settings": {
+    "ageMode": "adult",
+    "activeFocusMode": null,
+    "serendipity": 35,
+    "hideVanityMetrics": false,
+    "useChapterPagination": true,
+    "aiFilter": "all",
+    "interestWeights": {
+      "learning": 30,
+      "technology": 25,
+      "art": 15,
+      "sports": 10,
+      "entertainment": 5,
+      "personal": 5,
+      "social_causes": 10
+    }
+  },
+  "guilds": [
+    {
+      "id": "guild_clean_energy",
+      "name": "Clean Energy & Microgrids",
+      "description": "Engineers, hobbyists, and researchers building local solar & microgrid projects.",
+      "category": "technology",
+      "membersCount": 412,
+      "joined": true,
+      "rules": [
+        "Cite sources for technical claims",
+        "CC BY-SA 4.0 for shared schematics",
+        "Zero promotional spam"
+      ],
+      "activeChallenge": "Microgrid Relay 2026"
+    },
+    {
+      "id": "guild_deep_study",
+      "name": "Deep Study & Paper Reading",
+      "description": "Quiet, citation-first space for reading peer-reviewed papers and sharing study notes.",
+      "category": "learning",
+      "membersCount": 890,
+      "joined": false,
+      "rules": [
+        "Include DOI or arXiv link",
+        "No clickbait headlines",
+        "Flow State friendly"
+      ],
+      "activeChallenge": "Explain a Paper in 60s"
+    },
+    {
+      "id": "guild_generative_art",
+      "name": "Open Creative Jam",
+      "description": "Co-creative visual artists and sound designers sharing CC0 and CC BY-NC assets.",
+      "category": "art",
+      "membersCount": 635,
+      "joined": false,
+      "rules": [
+        "Always disclose AI tools used",
+        "Credit original stem creators"
+      ],
+      "activeChallenge": "Generative Soundscapes Reel"
+    }
+  ],
+  "messages": [
+    {
+      "id": "msg_1",
+      "from": "@marcus_chen",
+      "fromName": "Marcus Chen",
+      "to": "@elena_vance",
+      "text": "Hey Elena! Loved your microgrid clip in the Stitch Studio. Want to remix it with our battery storage test?",
+      "timestamp": "2026-12-03T14:49:11.163Z",
+      "mutualVerified": true,
+      "encrypted": true
+    }
+  ],
+  "voiceRooms": [
+    {
+      "id": "room_study_1",
+      "title": "Deep Study: Distributed Systems & Ethics",
+      "host": "Dr. Aris Thorne",
+      "topic": "learning",
+      "participants": 14,
+      "isLive": true,
+      "joined": false,
+      "focusMode": "deep_learning",
+      "description": "Quiet Pomodoro study room (50m focus / 10m discussion). No screen required."
+    },
+    {
+      "id": "room_zen_2",
+      "title": "Flow State Ambient & Writing Session",
+      "host": "Maya Lin",
+      "topic": "art",
+      "participants": 9,
+      "isLive": true,
+      "joined": false,
+      "focusMode": "flow_state",
+      "description": "Audio-only creative writing and sketching check-in."
+    }
+  ],
+  "feedPresets": [
+    {
+      "id": "preset_1796408408162",
+      "code": "ETHOS-FEED-CEC5",
+      "name": "ETHOS-FEED-STUDY",
+      "author": "@elena_vance",
+      "serendipity": 35,
+      "hideVanityMetrics": false,
+      "aiFilter": "all",
+      "interestWeights": {
+        "learning": 30,
+        "technology": 25,
+        "art": 15,
+        "sports": 10,
+        "entertainment": 5,
+        "personal": 5,
+        "social_causes": 10
+      }
+    },
+    {
+      "id": "preset_1796395369412",
+      "code": "ETHOS-FEED-BC47",
+      "name": "ETHOS-FEED-BRIDGE",
+      "author": "@elena_vance",
+      "serendipity": 35,
+      "hideVanityMetrics": false,
+      "aiFilter": "all",
+      "interestWeights": {
+        "learning": 30,
+        "technology": 25,
+        "art": 15,
+        "sports": 10,
+        "entertainment": 5,
+        "personal": 5,
+        "social_causes": 10
+      }
+    },
+    {
+      "id": "preset_ethos_01",
+      "code": "ETHOS-FEED-STUDY",
+      "name": "Deep Research & Zero Noise",
+      "author": "@elena_vance",
+      "serendipity": 20,
+      "hideVanityMetrics": true,
+      "aiFilter": "human_only",
+      "interestWeights": {
+        "learning": 50,
+        "technology": 30,
+        "art": 10,
+        "sports": 0,
+        "entertainment": 0,
+        "personal": 5,
+        "social_causes": 5
+      }
+    },
+    {
+      "id": "preset_ethos_02",
+      "code": "ETHOS-FEED-BRIDGE",
+      "name": "Cross-Topic Discovery",
+      "author": "@marcus_chen",
+      "serendipity": 85,
+      "hideVanityMetrics": false,
+      "aiFilter": "all",
+      "interestWeights": {
+        "learning": 20,
+        "technology": 20,
+        "art": 20,
+        "sports": 10,
+        "entertainment": 10,
+        "personal": 10,
+        "social_causes": 10
+      }
+    }
+  ],
+  "juryMembers": [
+    {
+      "id": "j_1",
+      "handle": "@elena_vance",
+      "name": "Elena Vance",
+      "reputation": 96,
+      "accuracy": "95.2%",
+      "votesCast": 42,
+      "badge": "Senior Sovereign Juror"
+    },
+    {
+      "id": "j_2",
+      "handle": "@marcus_chen",
+      "name": "Marcus Chen",
+      "reputation": 92,
+      "accuracy": "91.8%",
+      "votesCast": 31,
+      "badge": "Verified Juror"
+    },
+    {
+      "id": "j_3",
+      "handle": "@priya_nair",
+      "name": "Priya Nair",
+      "reputation": 89,
+      "accuracy": "89.5%",
+      "votesCast": 27,
+      "badge": "Verified Juror"
+    }
+  ],
+  "fediverseAccounts": [
+    {
+      "id": "fed_1",
+      "handle": "@foss_daily@mastodon.social",
+      "name": "FOSS Daily",
+      "instance": "mastodon.social",
+      "following": true,
+      "c2paVerified": true
+    },
+    {
+      "id": "fed_2",
+      "handle": "@climate_lab@fosstodon.org",
+      "name": "Open Climate Lab",
+      "instance": "fosstodon.org",
+      "following": false,
+      "c2paVerified": true
+    }
+  ],
+  "fediversePosts": [
+    {
+      "id": "fp_1",
+      "author": "@foss_daily@mastodon.social",
+      "content": "Open hardware solar controllers are now shipping with C2PA-signed telemetry logs.",
+      "timestamp": "2026-12-03T13:49:11.164Z",
+      "trustStatus": "Passed Ethos C2PA & Anti-Bot Filter"
+    }
+  ],
+  "remixes": [],
+  "alerts": []
+}
