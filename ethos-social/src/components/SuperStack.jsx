@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import rajShamaniAudio from '../assets/audio/figuring-out-raj-shamani.m4a';
+import Peer from 'peerjs';
 import {
   Newspaper,
   Mic,
@@ -351,19 +352,20 @@ export default function SuperStack() {
   const [playingEpisodeId, setPlayingEpisodeId] = useState(null);
   const [rssCopied, setRssCopied] = useState(false);
 
-  // 3. Video & Live Video (Camera + Shareable Stream Code via BroadcastChannel/WebRTC)
+  // 3. Video & Live Video
   const [isLiveActive, setIsLiveActive] = useState(false);
   const [streamCode, setStreamCode] = useState('');
   const [watchCodeInput, setWatchCodeInput] = useState('');
   const [watchingCode, setWatchingCode] = useState('');
   const [streamError, setStreamError] = useState('');
   const [codeCopied, setCodeCopied] = useState(false);
+  const [remotePlaybackBlocked, setRemotePlaybackBlocked] = useState(false);
   const localVideoRef = useRef(null);
   const remoteVideoRef = useRef(null);
   const localStreamRef = useRef(null);
-  const pcRef = useRef(null);
-  const channelRef = useRef(null);
-  const signalPollRef = useRef(null);
+  const peerRef = useRef(null);
+  const dataConnectionsRef = useRef([]);
+  const mediaCallsRef = useRef([]);
   const [liveMessages, setLiveMessages] = useState([
     { id: 1, user: 'Meera D.', text: 'Great breakdown on RSS distribution!' },
     { id: 2, user: 'Rohan K.', text: 'Can we export subscriber lists anytime?' }
@@ -505,12 +507,12 @@ export default function SuperStack() {
 
   useEffect(() => {
     return () => {
-      if (signalPollRef.current) clearInterval(signalPollRef.current);
+      mediaCallsRef.current.forEach((call) => call.close());
+      dataConnectionsRef.current.forEach((connection) => connection.close());
+      if (peerRef.current && !peerRef.current.destroyed) peerRef.current.destroy();
       if (localStreamRef.current) {
         localStreamRef.current.getTracks().forEach((t) => t.stop());
       }
-      if (pcRef.current) pcRef.current.close();
-      if (channelRef.current) channelRef.current.close();
     };
   }, []);
 
@@ -521,69 +523,86 @@ export default function SuperStack() {
     ]
   };
 
-  const postSignal = (code, type, payload) =>
-    fetch('/api/stream/signal', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code, type, payload })
-    }).catch(() => null);
+  const makeStreamCode = () => {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const random = crypto.getRandomValues(new Uint8Array(6));
+    return `ETHOS-${Array.from(random, (value) => alphabet[value % alphabet.length]).join('')}`;
+  };
+
+  const closePeerSession = () => {
+    mediaCallsRef.current.forEach((call) => call.close());
+    mediaCallsRef.current = [];
+    dataConnectionsRef.current.forEach((connection) => connection.close());
+    dataConnectionsRef.current = [];
+    if (peerRef.current && !peerRef.current.destroyed) peerRef.current.destroy();
+    peerRef.current = null;
+  };
+
+  const describePeerError = (error, code) => {
+    if (error.type === 'peer-unavailable') return `No active stream found for code ${code}. Ask the host to start streaming first.`;
+    if (error.type === 'unavailable-id') return 'That stream code is already in use. End the stream and start again for a new code.';
+    if (error.type === 'network' || error.type === 'server-error') return 'Could not reach the live-stream signaling service. Check your internet connection and retry.';
+    return error.message || 'The live stream could not be connected.';
+  };
 
   const startCameraStream = async () => {
     setStreamError('');
     try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error('Camera and microphone access needs a secure HTTPS page and a supported browser.');
+      }
+      closePeerSession();
       const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
       localStreamRef.current = stream;
       setIsLiveActive(true);
       setWatchingCode('');
-      setTimeout(() => {
+      requestAnimationFrame(() => {
         if (localVideoRef.current) {
           localVideoRef.current.srcObject = stream;
         }
-      }, 50);
+      });
 
-      const code = `ETHOS-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
-      setStreamCode(code);
+      const code = makeStreamCode();
+      const peer = new Peer(code, { config: RTC_CONFIG, debug: 1 });
+      peerRef.current = peer;
 
-      const pc = new RTCPeerConnection(RTC_CONFIG);
-      pcRef.current = pc;
-      stream.getTracks().forEach((track) => pc.addTrack(track, stream));
-      pc.onicecandidate = (e) => {
-        if (e.candidate) postSignal(code, 'ice-host', e.candidate.toJSON());
-      };
-
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      await postSignal(code, 'offer', offer);
-
-      let appliedViewerIce = 0;
-      let answerSet = false;
-      signalPollRef.current = setInterval(async () => {
-        try {
-          const res = await fetch(`/api/stream/signal?code=${encodeURIComponent(code)}`);
-          const { room } = await res.json();
-          if (!room) return;
-          if (room.answer && !answerSet) {
-            answerSet = true;
-            await pc.setRemoteDescription(new RTCSessionDescription(room.answer));
+      peer.on('open', (openedId) => {
+        setStreamCode(openedId);
+      });
+      peer.on('connection', (connection) => {
+        dataConnectionsRef.current.push(connection);
+        connection.on('open', () => {
+          const hostStream = localStreamRef.current;
+          if (!hostStream || peer.destroyed) return;
+          const call = peer.call(connection.peer, hostStream);
+          if (!call) {
+            setStreamError('The viewer connected, but the camera and microphone stream could not start.');
+            return;
           }
-          while (appliedViewerIce < room.iceViewer.length) {
-            await pc.addIceCandidate(new RTCIceCandidate(room.iceViewer[appliedViewerIce]));
-            appliedViewerIce++;
-          }
-        } catch {
-          // ignore transient poll errors
+          mediaCallsRef.current.push(call);
+          call.on('error', (error) => setStreamError(`Live media connection failed: ${error.message}`));
+          call.on('close', () => {
+            mediaCallsRef.current = mediaCallsRef.current.filter((activeCall) => activeCall !== call);
+          });
+        });
+        connection.on('error', (error) => setStreamError(`Viewer signaling failed: ${error.message}`));
+      });
+      peer.on('error', (error) => {
+        setStreamError(describePeerError(error, code));
+        if (error.type === 'unavailable-id') {
+          stream.getTracks().forEach((track) => track.stop());
+          localStreamRef.current = null;
+          setIsLiveActive(false);
+          setStreamCode('');
         }
-      }, 1000);
+      });
     } catch (err) {
       setStreamError(`Camera access denied or unavailable: ${err.message}`);
     }
   };
 
   const stopCameraStream = () => {
-    if (signalPollRef.current) {
-      clearInterval(signalPollRef.current);
-      signalPollRef.current = null;
-    }
+    closePeerSession();
     if (localStreamRef.current) {
       localStreamRef.current.getTracks().forEach((t) => {
         t.enabled = false;
@@ -601,17 +620,6 @@ export default function SuperStack() {
       }
       localVideoRef.current.srcObject = null;
     }
-    if (pcRef.current) {
-      pcRef.current.close();
-      pcRef.current = null;
-    }
-    if (channelRef.current) {
-      channelRef.current.close();
-      channelRef.current = null;
-    }
-    if (streamCode) {
-      postSignal(streamCode, 'end', null);
-    }
     setIsLiveActive(false);
     setStreamCode('');
   };
@@ -620,35 +628,45 @@ export default function SuperStack() {
     const code = watchCodeInput.trim().toUpperCase();
     if (!code) return;
     setStreamError('');
+    setRemotePlaybackBlocked(false);
+    closePeerSession();
     setWatchingCode(code);
 
-    const pc = new RTCPeerConnection(RTC_CONFIG);
-    pcRef.current = pc;
-
-    pc.ontrack = (event) => {
-      if (remoteVideoRef.current) {
-        remoteVideoRef.current.srcObject = event.streams[0];
-      }
-    };
-    pc.onicecandidate = (e) => {
-      if (e.candidate) postSignal(code, 'ice-viewer', e.candidate.toJSON());
-    };
-
     try {
-      const res = await fetch(`/api/stream/signal?code=${encodeURIComponent(code)}`);
-      const { room } = await res.json();
-      if (!room || !room.offer) {
-        setStreamError(`No active stream found for code ${code}.`);
-        return;
-      }
-      await pc.setRemoteDescription(new RTCSessionDescription(room.offer));
-      const answer = await pc.createAnswer();
-      await pc.setLocalDescription(answer);
-      await postSignal(code, 'answer', answer);
+      const peer = new Peer(undefined, { config: RTC_CONFIG, debug: 1 });
+      peerRef.current = peer;
 
-      for (const cand of room.iceHost || []) {
-        await pc.addIceCandidate(new RTCIceCandidate(cand));
-      }
+      peer.on('call', (call) => {
+        mediaCallsRef.current.push(call);
+        call.answer();
+        call.on('stream', (remoteStream) => {
+          const video = remoteVideoRef.current;
+          if (!video) return;
+          video.srcObject = remoteStream;
+          video.muted = false;
+          video.volume = 1;
+          video.play().then(() => {
+            setRemotePlaybackBlocked(false);
+            setStreamError('');
+          }).catch(() => {
+            setRemotePlaybackBlocked(true);
+            setStreamError('The stream connected. Tap the video button to start playback with audio.');
+          });
+        });
+        call.on('error', (error) => setStreamError(`Live media connection failed: ${error.message}`));
+        call.on('close', () => {
+          mediaCallsRef.current = mediaCallsRef.current.filter((activeCall) => activeCall !== call);
+          setStreamError('The host ended the live stream.');
+        });
+      });
+
+      peer.on('open', () => {
+        const connection = peer.connect(code, { reliable: true });
+        dataConnectionsRef.current.push(connection);
+        connection.on('open', () => setStreamError('Found the host. Connecting video and audio…'));
+        connection.on('error', (error) => setStreamError(describePeerError(error, code)));
+      });
+      peer.on('error', (error) => setStreamError(describePeerError(error, code)));
     } catch (err) {
       setStreamError(`Could not connect to stream ${code}: ${err.message}`);
     }
@@ -1105,7 +1123,7 @@ export default function SuperStack() {
                 <div className="text-xs">
                   <span className="text-emerald-300 font-bold">LIVE STREAM CODE: </span>
                   <span className="font-mono text-sm font-extrabold text-white tracking-wider">{streamCode}</span>
-                  <span className="text-[#FFF0DC]/70 ml-2">(Share this code to watch from another tab/window)</span>
+                  <span className="text-[#FFF0DC]/70 ml-2">(Share this code so someone can watch with video and audio)</span>
                 </div>
                 <button
                   onClick={() => {
@@ -1137,6 +1155,11 @@ export default function SuperStack() {
                   autoPlay
                   playsInline
                   controls
+                  muted={false}
+                  onPlay={() => {
+                    setRemotePlaybackBlocked(false);
+                    setStreamError('');
+                  }}
                   className="w-full h-full object-cover"
                 />
               ) : (
@@ -1148,6 +1171,27 @@ export default function SuperStack() {
                   </p>
                 </div>
               )}
+              {!isLiveActive && watchingCode && remotePlaybackBlocked && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      if (remoteVideoRef.current) {
+                        remoteVideoRef.current.muted = false;
+                        remoteVideoRef.current.volume = 1;
+                        await remoteVideoRef.current.play();
+                      }
+                      setRemotePlaybackBlocked(false);
+                      setStreamError('');
+                    } catch {
+                      setStreamError('Playback is still blocked. Tap the video controls to start the stream with audio.');
+                    }
+                  }}
+                  className="absolute z-10 rounded-full bg-[#FFF0DC] px-4 py-2 text-xs font-bold text-[#790B13] shadow-lg"
+                >
+                  Play stream with audio
+                </button>
+              )}
             </div>
 
             {/* Watch Stream by Code */}
@@ -1157,7 +1201,7 @@ export default function SuperStack() {
                 type="text"
                 value={watchCodeInput}
                 onChange={(e) => setWatchCodeInput(e.target.value)}
-                placeholder="Enter Stream Code (e.g. ETHOS-A1B2)"
+                placeholder="Enter Stream Code (e.g. ETHOS-A1B2C3)"
                 className="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg bg-[#56070d] border border-[#FFF0DC]/25 text-xs text-[#FFF0DC] font-mono uppercase"
               />
               <button
