@@ -183,7 +183,7 @@ export default function Header({
             type="button"
             onClick={() => setIsCreatePostOpen(true)}
             aria-label="Create a new post"
-            className="ml-1 flex h-9 items-center gap-1.5 rounded-lg bg-[#EF233C] px-3.5 text-[13px] font-semibold text-white shadow-[0_0_18px_rgba(239,35,60,0.2)] transition-colors hover:bg-[#ff4055] sm:px-4"
+            className="ml-1 flex h-9 items-center gap-1.5 rounded-lg bg-[#FFF0DC] px-3.5 text-[13px] font-semibold text-[#790B13] shadow-[0_2px_10px_rgba(25,0,0,0.18)] transition-colors hover:bg-[#F4D8AF] sm:px-4"
           >
             <PlusCircle className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">New Post</span>

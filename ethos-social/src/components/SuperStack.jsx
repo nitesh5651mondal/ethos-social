@@ -87,6 +87,91 @@ const INITIAL_EPISODES = [
   }
 ];
 
+function formatAudioTime(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+  const totalSeconds = Math.floor(seconds);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const remainingSeconds = totalSeconds % 60;
+  return hours > 0
+    ? `${hours}:${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`
+    : `${minutes}:${String(remainingSeconds).padStart(2, '0')}`;
+}
+
+function PodcastAudioPlayer({ episode, playing, onToggle, onEnded }) {
+  const audioRef = useRef(null);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const fallbackDuration = episode.duration.split(':').reduce((total, part) => total * 60 + Number(part), 0);
+  const totalDuration = duration || fallbackDuration;
+  const progress = totalDuration ? Math.min((currentTime / totalDuration) * 100, 100) : 0;
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (playing) {
+      audio.play().catch(() => setLoadFailed(true));
+    } else {
+      audio.pause();
+    }
+  }, [playing]);
+
+  const seekTo = (event) => {
+    const nextTime = Number(event.target.value);
+    if (audioRef.current) audioRef.current.currentTime = nextTime;
+    setCurrentTime(nextTime);
+  };
+
+  return (
+    <div
+      role="group"
+      aria-label={`${episode.title} audio player`}
+      className="flex w-full min-w-0 items-center gap-2.5 rounded-full border border-[#FFF0DC]/15 bg-[#3D0408]/45 px-3 py-2 sm:w-[min(100%,390px)] sm:shrink-0"
+    >
+      <audio
+        ref={audioRef}
+        src={episode.audioUrl}
+        preload="none"
+        className="sr-only"
+        onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
+        onLoadedMetadata={(event) => {
+          setDuration(event.currentTarget.duration);
+          setLoadFailed(false);
+        }}
+        onEnded={onEnded}
+        onError={() => setLoadFailed(true)}
+      />
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-label={playing ? 'Pause episode' : 'Play episode'}
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FFF0DC] text-[#790B13] transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E7B84B]"
+      >
+        {playing ? <Pause className="h-3.5 w-3.5" fill="currentColor" /> : <Play className="ml-0.5 h-3.5 w-3.5" fill="currentColor" />}
+      </button>
+      <span className="w-10 shrink-0 text-right font-mono text-[10px] tabular-nums text-[#FFF0DC]/75">
+        {loadFailed ? 'Audio' : formatAudioTime(currentTime)}
+      </span>
+      <input
+        type="range"
+        min="0"
+        max={totalDuration || 1}
+        step="0.1"
+        value={Math.min(currentTime, totalDuration || 0)}
+        onChange={seekTo}
+        aria-label="Seek through episode"
+        className="ethos-audio-slider min-w-0 flex-1"
+        style={{ '--audio-progress': `${progress}%` }}
+        disabled={!duration}
+      />
+      <span className="w-10 shrink-0 font-mono text-[10px] tabular-nums text-[#FFF0DC]/55">
+        {formatAudioTime(totalDuration)}
+      </span>
+    </div>
+  );
+}
+
 const INITIAL_RECOMMENDATIONS = [
   {
     id: 'rec-1',
@@ -978,23 +1063,12 @@ export default function SuperStack() {
                     </div>
                     <h3 className="text-sm font-bold">{ep.title}</h3>
                   </div>
-                  <button
-                    onClick={() => setPlayingEpisodeId(isPlaying ? null : ep.id)}
-                    className="shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl bg-[#FFF0DC] text-[#790B13] font-bold text-xs"
-                  >
-                    {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                    <span>{isPlaying ? 'Stop' : 'Play Episode'}</span>
-                  </button>
-                  {isPlaying && (
-                    <div className="w-full mt-2 pt-2 border-t border-[#FFF0DC]/15">
-                      <audio
-                        src={ep.audioUrl}
-                        controls
-                        autoPlay
-                        className="w-full h-9"
-                      />
-                    </div>
-                  )}
+                  <PodcastAudioPlayer
+                    episode={ep}
+                    playing={isPlaying}
+                    onToggle={() => setPlayingEpisodeId(isPlaying ? null : ep.id)}
+                    onEnded={() => setPlayingEpisodeId(null)}
+                  />
                 </div>
               );
             })}

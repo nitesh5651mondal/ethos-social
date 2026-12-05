@@ -88,18 +88,69 @@
   animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Custom smooth scrollbar */
+/* Ethos maroon rails with warm gold and cream thumbs across all scroll containers. */
+* {
+  scrollbar-color: #e7b84b #3d0408;
+  scrollbar-width: thin;
+}
+
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
 }
 ::-webkit-scrollbar-track {
-  background: #0f172a;
+  background: #3d0408;
 }
 ::-webkit-scrollbar-thumb {
-  background: #334155;
-  border-radius: 4px;
+  background: linear-gradient(180deg, #e7b84b 0%, #fff0dc 100%);
+  border: 2px solid #3d0408;
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #fff0dc;
+}
+::-webkit-scrollbar-corner {
+  background: #3d0408;
+}
+
+.ethos-audio-slider {
+  height: 4px;
+  appearance: none;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    #fff0dc 0%,
+    #fff0dc var(--audio-progress, 0%),
+    rgb(255 240 220 / 30%) var(--audio-progress, 0%),
+    rgb(255 240 220 / 30%) 100%
+  );
+  cursor: pointer;
+}
+
+.ethos-audio-slider:disabled {
+  cursor: default;
+}
+
+.ethos-audio-slider::-webkit-slider-thumb {
+  width: 10px;
+  height: 10px;
+  appearance: none;
+  border: 0;
+  border-radius: 50%;
+  background: #fff0dc;
+  box-shadow: 0 0 0 2px rgb(255 240 220 / 16%);
+}
+
+.ethos-audio-slider::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff0dc;
+  box-shadow: 0 0 0 2px rgb(255 240 220 / 16%);
+}
+
+.ethos-audio-slider:focus-visible {
+  outline: 2px solid #e7b84b;
+  outline-offset: 4px;
 }
